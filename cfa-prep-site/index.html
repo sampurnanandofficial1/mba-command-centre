@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CFA Prep</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1a1d23;--card:#fff;--accent:#1f4e9c;--mut:#667085;--bd:#e4e7ec}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e8eaee;--card:#181b21;--accent:#6c9cf0;--mut:#98a2b3;--bd:#2a2f38}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header,main{max-width:860px;margin:0 auto;padding:16px}
+h1{margin:8px 0}.sub{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+input[type=date]{padding:6px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+progress{width:100%;height:10px}
+label.t{display:flex;gap:8px;padding:4px 0}
+.big{font-size:2rem;font-weight:700;color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>CFA Prep</h1><div class="sub">Study tracker for the CFA exam</div></header>
+<main>
+<div class="card"><div class="row"><label>Exam date <input type="date" id="exam"></label><div><span class="big" id="days">–</span> days to go</div></div></div>
+<div class="card"><strong>Overall progress</strong><progress id="bar" max="100" value="0"></progress><div class="sub" id="pct">0%</div></div>
+<div id="topics"></div>
+</main>
+<script>
+const TOPICS={"Ethical and Professional Standards":["Code & Standards","GIPS"],"Quantitative Methods":["Time value of money","Statistics & probability","Hypothesis testing","Regression"],"Economics":["Microeconomics","Macroeconomics","FX & international trade"],"Financial Statement Analysis":["Income statement","Balance sheet","Cash flows","Inventories & long-lived assets","Taxes & leases"],"Corporate Issuers":["Capital structure","Corporate governance","M&A"],"Equity Investments":["Market efficiency","Industry analysis","Valuation models"],"Fixed Income":["Bond pricing","Yield measures","Credit analysis","Securitization"],"Derivatives":["Forwards & futures","Options","Swaps"],"Alternative Investments":["Real estate","Private equity","Hedge funds"],"Portfolio Management":["CAPM & APT","Portfolio construction","Risk management"]};
+const K="cfa-prep-v1";let S={};try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const box=document.getElementById("topics");let total=0;
+for(const [t,items] of Object.entries(TOPICS)){const d=document.createElement("div");d.className="card";d.innerHTML="<strong>"+t+"</strong>";
+for(const i of items){total++;const id=t+"|"+i;const l=document.createElement("label");l.className="t";const c=document.createElement("input");c.type="checkbox";c.checked=!!S[id];c.onchange=()=>{S[id]=c.checked;save();upd()};l.append(c,i);d.append(l)}box.append(d)}
+const ex=document.getElementById("exam");ex.value=S.exam||"";ex.onchange=()=>{S.exam=ex.value;save();upd()};
+function upd(){const done=Object.entries(S).filter(([k,v])=>k!=="exam"&&v).length;const p=Math.round(done/total*100);
+bar.value=p;pct.textContent=p+"% ("+done+"/"+total+" topics)";
+days.textContent=S.exam?Math.max(0,Math.ceil((new Date(S.exam)-new Date())/864e5)):"–"}
+upd();
+</script>
+</body>
+</html>
