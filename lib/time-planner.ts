@@ -75,15 +75,18 @@ function classesForDate(date: string, settings: PlannerSettings): PlannerItem[] 
       locked: true,
       note,
     });
-  if (day === 1 || day === 2) {
-    add("SCMCFP", "12:15", "13:45", "CR-101 · Section B");
-    add("CEI", "18:00", "19:30", "CR-102 · Section A");
+
+  // Term VI timetable issued by IIM Lucknow, as of 23 December 2026.
+  // Monday–Wednesday: IBFS, EITRM and IF.
+  if (day === 1 || day === 2 || day === 3) {
+    add("IBFS", "10:30", "12:00", "Prof. A.K. Mishra · CR-103");
+    add("EITRM", "12:15", "13:45", "Section B · Prof. Arunabha Mukhopadhyay · CR-101");
+    add("IF", "14:30", "16:00", "Section A · Prof. Madhumita Chakraborty · CR-101");
   }
-  if (day === 3 || day === 4) add("QMSS", "10:30", "12:00", "CR-102 · Section A");
-  if (day === 5 || day === 6) {
-    if (date >= settings.algoStartDate) add("Algo Investing", "12:15", "13:45", "CR-106 · Post-midterm only");
-    add("QAF", "14:30", "16:00", "CR-102 · Section A");
-    add("BAO", "16:15", "17:45", "CR-102 · Section B");
+
+  // Thursday–Saturday: WIP.
+  if (day === 4 || day === 5 || day === 6) {
+    add("WIP", "14:30", "16:00", "Prof. Anadi Pande · CR-102");
   }
   return items;
 }
