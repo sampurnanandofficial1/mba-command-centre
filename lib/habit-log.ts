@@ -117,23 +117,31 @@ export async function signOutUser() {
   await auth.signOut(instance);
 }
 
-export async function watchEntries(uid: string, onData: (entries: UrgeEntry[]) => void, onError: (message: string) => void): Promise<Unsubscribe> {
+export type WatchError = { code: string; message: string };
+
+// Forces a fresh sign-in token, used once if the database rejects a read right after sign-in.
+export async function refreshToken() {
+  const { instance } = await authServices();
+  await instance.currentUser?.getIdToken(true);
+}
+
+export async function watchEntries(uid: string, onData: (entries: UrgeEntry[]) => void, onError: (error: WatchError) => void): Promise<Unsubscribe> {
   const { db } = await getServices();
   const { collection, onSnapshot } = await import("firebase/firestore");
   return onSnapshot(
     collection(db, "users", uid, "urges"),
     (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as UrgeEntry), id: d.id })).sort(compareEntries)),
-    (error) => onError(error.message),
+    (error) => onError({ code: error.code, message: error.message }),
   );
 }
 
-export async function watchSettings(uid: string, onData: (settings: HabitSettings) => void, onError: (message: string) => void): Promise<Unsubscribe> {
+export async function watchSettings(uid: string, onData: (settings: HabitSettings) => void, onError: (error: WatchError) => void): Promise<Unsubscribe> {
   const { db } = await getServices();
   const { doc, onSnapshot } = await import("firebase/firestore");
   return onSnapshot(
     doc(db, "users", uid, "habit", "settings"),
     (snap) => onData({ ...defaultSettings, ...((snap.data() as Partial<HabitSettings> | undefined) ?? {}) }),
-    (error) => onError(error.message),
+    (error) => onError({ code: error.code, message: error.message }),
   );
 }
 
