@@ -30,6 +30,14 @@ A high-tech, dark-themed personal productivity system for MBA tasks, habits, dea
 - Restored server-rendered Google Calendar events in Today, Weekly View, and Calendar; the temporary public iframe fallback is no longer used.
 - Google authorization remains a one-time administrator operation restricted to `pgp41221@iiml.ac.in`; visitors receive read-only event data directly.
 
+## Private urge log
+
+- **Urge Log** (sidebar, under FOCUS) and the **Log urge** button in the top bar open a quick, private habit log.
+- Each entry records date and time, craving strength (1–10), primary trigger, mood, place and company, whether the urge could be postponed or replaced, the outcome (resisted, delayed, had it) and the amount.
+- Logging includes a pause step: an urge timer with paced breathing, the 4 Ds (delay, deep breaths, drink water, do something else) and the user's own reasons, shown every time.
+- Weekly report for any chosen week: printable PDF, CSV and a standalone report file.
+- Storage: Firestore under `users/{uid}/…`, behind Google sign-in (Firebase Authentication), so entries sync across devices and only the signed-in owner can read them. Requires the Google sign-in provider to be enabled in Firebase and the rules in `firestore.rules` to be published.
+
 ## Data model on GitHub Pages
 
 GitHub Pages is static hosting and cannot run a private database server. This release stores task and habit data in the browser's local storage. Data remains on the device and browser profile where it was created. Clearing browser storage removes that device's local tracker data.

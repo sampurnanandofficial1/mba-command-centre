@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
-import { Activity, Archive, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronRight, CircleAlert, ClipboardList, Clock3, Cpu, ExternalLink, FlaskConical, GraduationCap, LayoutDashboard, Mic, Pencil, Plus, Radio, RefreshCw, Search, Settings2, Sparkles, Trash2, Trophy, Waves, X } from "lucide-react";
+import { Wind, Activity, Archive, BarChart3, BookOpen, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronRight, CircleAlert, ClipboardList, Clock3, Cpu, ExternalLink, FlaskConical, GraduationCap, LayoutDashboard, Mic, Pencil, Plus, Radio, RefreshCw, Search, Settings2, Sparkles, Trash2, Trophy, Waves, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ import { quotes } from "@/lib/gita-quotes";
 import { apiFetch } from "@/lib/static-api";
 import { classifyIntent, findTaskByReference, resolveNavigationTarget } from "@/lib/voice-command";
 import { PlannerMonthOverview, PlannerWeekOverview, TimePlanner } from "@/components/time-planner";
+import { HabitLogView } from "@/components/habit-log";
 
 // Route relative application API calls to browser storage on GitHub Pages;
 // external Google requests and the hosted server build continue normally.
@@ -73,7 +74,7 @@ type RoutineHistory = {
   completion_date: string;
   complete: number | boolean;
 };
-type View = "today" | "master" | "weekly" | "calendar" | "analytics" | "Case Competition" | "Classes" | "Exams" | "Research" | "Placements" | "Other" | "archive" | "settings" | "quotes" | "setup";
+type View = "today" | "urges" | "master" | "weekly" | "calendar" | "analytics" | "Case Competition" | "Classes" | "Exams" | "Research" | "Placements" | "Other" | "archive" | "settings" | "quotes" | "setup";
 type CalendarEvent = {
   id: string;
   calendarId: string;
@@ -121,6 +122,7 @@ const nav: {
       { id: "weekly", label: "Weekly View", icon: CalendarDays },
       { id: "calendar", label: "Calendar", icon: Clock3 },
       { id: "analytics", label: "Analytics", icon: BarChart3 },
+      { id: "urges", label: "Urge Log", icon: Wind },
     ],
   },
   {
@@ -449,6 +451,8 @@ function TaskAppCore() {
   const calendar = useGoogleCalendar(today);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [view, setView] = React.useState<View>("today");
+  const [urgeLogRequested, setUrgeLogRequested] = React.useState(false);
+  const clearUrgeLogRequest = React.useCallback(() => setUrgeLogRequested(false), []);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [search, setSearch] = React.useState("");
@@ -595,7 +599,7 @@ function TaskAppCore() {
     .sort((a, b) => taskSort(a, b, today));
   const top3 = [...active].sort((a, b) => taskSort(a, b, today)).slice(0, 3);
   const quote = quotes[Math.max(0, Math.floor(Date.parse(today + "T00:00:00Z") / 86400000)) % quotes.length];
-  const pageTitle = view === "Case Competition" ? "Case Comps" : view === "master" ? "Master Tasks" : view.replace(/\b\w/g, (c) => c.toUpperCase());
+  const pageTitle = view === "Case Competition" ? "Case Comps" : view === "master" ? "Master Tasks" : view === "urges" ? "Urge Log" : view.replace(/\b\w/g, (c) => c.toUpperCase());
   return (
     <SidebarProvider>
       <Sidebar variant="inset" collapsible="offcanvas" className="app-sidebar">
@@ -658,6 +662,17 @@ function TaskAppCore() {
               <Search />
               <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Scan task database…" />
             </div>
+            <Button
+              className="urge-trigger"
+              variant="outline"
+              onClick={() => {
+                setView("urges");
+                setUrgeLogRequested(true);
+              }}
+            >
+              <Wind />
+              <span>Log urge</span>
+            </Button>
             <Button className="voice-trigger" variant="outline" onClick={() => setVoiceOpen(true)}>
               <Mic />
               <span>Voice</span>
@@ -674,7 +689,9 @@ function TaskAppCore() {
           </div>
         </header>
         <main className="workspace">
-          {error ? (
+          {view === "urges" ? (
+            <HabitLogView openRequested={urgeLogRequested} onOpenHandled={clearUrgeLogRequest} />
+          ) : error ? (
             <div className="error-state">
               <CircleAlert />
               <div>
