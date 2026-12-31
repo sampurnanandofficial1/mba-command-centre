@@ -95,6 +95,7 @@ type CalendarState = {
   calendars: number;
   loading: boolean;
   error: string;
+  needsReconnect: boolean;
   lastSync: number | null;
   connect: () => Promise<void>;
   disconnect: () => void;
@@ -296,6 +297,7 @@ function useGoogleCalendar(today: string): CalendarState {
   const [calendars, setCalendars] = React.useState(0);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [needsReconnect, setNeedsReconnect] = React.useState(false);
   const [lastSync, setLastSync] = React.useState<number | null>(null);
   const sync = React.useCallback(async () => {
     if (!calendarApiBase) {
@@ -314,14 +316,26 @@ function useGoogleCalendar(today: string): CalendarState {
         timeMax,
         timeZone: "Asia/Kolkata",
       });
-      const response = await globalThis.fetch(`${calendarApiBase}/api/events?${params}`);
-      const data = (await response.json()) as {
+      let response: Response;
+      try {
+        response = await globalThis.fetch(`${calendarApiBase}/api/events?${params}`);
+      } catch {
+        setNeedsReconnect(false);
+        throw new Error("The calendar service isn't responding right now. It will try again automatically every minute.");
+      }
+      const data = (await response.json().catch(() => ({}))) as {
         events?: CalendarEvent[];
         calendars?: number;
         account?: string;
         error?: string;
       };
-      if (!response.ok) throw new Error(data.error || "Google Calendar could not be synchronized.");
+      if (!response.ok) {
+        // Only a missing or rejected Google authorization needs the administrator reconnect flow;
+        // outages (5xx) just need a retry.
+        setNeedsReconnect(response.status < 500 && /connect|authori[sz]|token|consent|refresh/i.test(data.error ?? ""));
+        throw new Error(response.status >= 500 && !data.error ? "The calendar service isn't responding right now. It will try again automatically every minute." : data.error || "Google Calendar could not be synchronized.");
+      }
+      setNeedsReconnect(false);
       setEvents((data.events ?? []).sort((a, b) => a.start.localeCompare(b.start)));
       setCalendars(data.calendars ?? 0);
       setAccount(data.account ?? expectedCalendarAccount);
@@ -364,12 +378,12 @@ function useGoogleCalendar(today: string): CalendarState {
     void sync();
   }, [sync]);
   React.useEffect(() => {
-    if (!connected) return;
+    // Keep retrying while disconnected too, so a short outage recovers without a reload.
     const timer = window.setInterval(() => {
       void refresh();
     }, 60000);
     return () => window.clearInterval(timer);
-  }, [connected, refresh]);
+  }, [refresh]);
   return {
     configured: Boolean(calendarApiBase),
     connected,
@@ -378,6 +392,7 @@ function useGoogleCalendar(today: string): CalendarState {
     calendars,
     loading,
     error,
+    needsReconnect,
     lastSync,
     connect,
     disconnect,
@@ -946,10 +961,16 @@ function GoogleCalendarPanel({ mode, date, title, calendar, onOpenSettings }: { 
               <strong>Calendar temporarily unavailable</strong>
               <p>{calendar.error}</p>
             </div>
-            <Button onClick={() => void calendar.connect()}>
-              <ExternalLink />
-              Connect Google Calendar
+            <Button variant="outline" onClick={() => void calendar.refresh()} disabled={calendar.loading}>
+              <RefreshCw className={calendar.loading ? "spin" : ""} />
+              Try again
             </Button>
+            {calendar.needsReconnect ? (
+              <Button onClick={() => void calendar.connect()}>
+                <ExternalLink />
+                Reconnect Google Calendar
+              </Button>
+            ) : null}
           </div>
         ) : (
           content
