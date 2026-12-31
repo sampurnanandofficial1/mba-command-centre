@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Firestore security rules for the command centre.
+// Publish in the Firebase console: Firestore Database → Rules → paste → Publish.
+//
+// Important: Firestore grants access if ANY rule matches. A catch-all rule such
+// as `match /{document=**} { allow read, write: if ...; }` (the default "test
+// mode" rule) would also open users/{uid}/..., so this file replaces it with
+// explicit rules per collection.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Shared task data, unchanged from today: open to every visitor of the site
+    // because the task list has no sign-in.
+    match /tasks/{id} {
+      allow read, write: if true;
+    }
+    match /routineDefinitions/{id} {
+      allow read, write: if true;
+    }
+    match /routineHistory/{id} {
+      allow read, write: if true;
+    }
+
+    // Private per-person data (urge log and its settings): only the signed-in
+    // owner can read or write it.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

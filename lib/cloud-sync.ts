@@ -19,7 +19,7 @@ import type { Firestore } from "firebase/firestore";
 
 let appPromise: Promise<{ app: FirebaseApp; db: Firestore }> | null = null;
 
-async function getServices() {
+export async function getServices() {
   if (!appPromise) {
     const promise = (async () => {
       const [{ initializeApp, getApps }, { getFirestore }] = await Promise.all([import("firebase/app"), import("firebase/firestore")]);
