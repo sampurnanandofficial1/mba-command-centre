@@ -25,6 +25,7 @@ import {
   moodOptions,
   newEntryId,
   openPrintableReport,
+  refreshToken,
   outcomeLabel,
   placeOptions,
   saveEntry,
@@ -44,6 +45,7 @@ import {
   type HabitSettings,
   type Outcome,
   type UrgeEntry,
+  type WatchError,
 } from "@/lib/habit-log";
 
 function useHabitData() {
@@ -72,21 +74,37 @@ function useHabitData() {
     };
   }, []);
 
+  const [attempt, setAttempt] = React.useState(0);
+  const retried = React.useRef(false);
+
   React.useEffect(() => {
     if (!user) {
       setEntries([]);
       setSettings(defaultSettings);
       setDataReady(false);
+      retried.current = false;
       return;
     }
     const stops: (() => void)[] = [];
     let cancelled = false;
-    const onError = (message: string) => setError(message);
+    const onError = (err: WatchError) => {
+      if (cancelled) return;
+      if (err.code === "permission-denied" && !retried.current) {
+        // A read can race the new sign-in token; refresh it and listen again once.
+        retried.current = true;
+        refreshToken()
+          .catch(() => undefined)
+          .then(() => !cancelled && setAttempt((a) => a + 1));
+        return;
+      }
+      setError(err.code === "permission-denied" ? "The database refused access to your log (missing or insufficient permissions). The Firestore security rules published for this project don't yet allow a signed-in user to read their own log; publish the rules from firestore.rules in this repository." : err.message);
+    };
     watchEntries(
       user.uid,
       (list) => {
         setEntries(list);
         setDataReady(true);
+        setError("");
       },
       onError,
     ).then((s) => (cancelled ? s() : stops.push(s)));
@@ -95,7 +113,7 @@ function useHabitData() {
       cancelled = true;
       stops.forEach((s) => s());
     };
-  }, [user]);
+  }, [user, attempt]);
 
   return { user, authReady, entries, settings, dataReady, error, setError };
 }
