@@ -165,7 +165,7 @@ export function HabitLogView({ openRequested, onOpenHandled }: { openRequested: 
             <ShieldCheck />
             <div>
               <strong>Sign in to open your private log</strong>
-              <p>Entries are stored under your own account in the app's database. Nobody else visiting this site can see them.</p>
+              <p>Entries are stored under your own account in the app’s database. Nobody else visiting this site can see them.</p>
               {error ? <p className="habit-error">{error}</p> : null}
             </div>
             <Button onClick={startSignIn} disabled={signingIn}>
@@ -209,7 +209,7 @@ export function HabitLogView({ openRequested, onOpenHandled }: { openRequested: 
       <button className="habit-urge-button" onClick={() => setLogOpen(true)}>
         <Wind />
         <span>
-          <strong>I'm having an urge</strong>
+          <strong>I’m having an urge</strong>
           <small>Log it, then pause for a few minutes before you decide</small>
         </span>
       </button>
@@ -219,7 +219,7 @@ export function HabitLogView({ openRequested, onOpenHandled }: { openRequested: 
           <CardContent>
             <div>
               <strong>Start with your reasons</strong>
-              <p>Write down why you want to stop. You'll see them every time an urge comes.</p>
+              <p>Write down why you want to stop. You’ll see them every time an urge comes.</p>
             </div>
             <Button size="sm" onClick={() => setSettingsOpen(true)}>
               Add my reasons
@@ -399,7 +399,7 @@ function RecentEntries({ entries, unit, uid }: { entries: UrgeEntry[]; unit: str
       </CardHeader>
       <CardContent>
         {entries.length === 0 ? (
-          <p className="habit-muted">Nothing logged yet. The next time an urge comes, tap “I'm having an urge”.</p>
+          <p className="habit-muted">Nothing logged yet. The next time an urge comes, tap “I’m having an urge”.</p>
         ) : (
           <div className="habit-entry-list">
             {list.map((e) => (
@@ -576,7 +576,7 @@ function UrgeDialog({ open, onClose, uid, settings, entries }: { open: boolean; 
             </div>
             <label className="habit-check">
               <input type="checkbox" checked={draft.loggedLater} onChange={(e) => set("loggedLater", e.target.checked)} />
-              This already happened (I'm logging it afterwards)
+              This already happened (I’m logging it afterwards)
             </label>
             <div>
               <Label>How strong is the craving? (1 = barely, 10 = overwhelming)</Label>
@@ -653,14 +653,14 @@ function UrgeDialog({ open, onClose, uid, settings, entries }: { open: boolean; 
                     setStep(3);
                   }}
                 >
-                  I'm having it / I had it
+                  I’m having it / I had it
                 </button>
               </div>
             </div>
           </div>
         ) : (
           <div className="habit-form">
-            <p className="habit-muted">Writing it down honestly still counts. It's what makes the weekly pattern useful.</p>
+            <p className="habit-muted">Writing it down honestly still counts. It’s what makes the weekly pattern useful.</p>
             <div>
               <Label>How much?</Label>
               <div className="habit-chips">
@@ -745,8 +745,8 @@ function PausePanel({ settings, reasons, onSeconds }: { settings: HabitSettings;
 
   const left = total - elapsed;
   const cycle = breathingPhases.reduce((s, p) => s + p.seconds, 0);
-  let t = elapsed % cycle;
-  const phase = breathingPhases.find((p) => (t -= p.seconds) < 0) ?? breathingPhases[0];
+  const inCycle = elapsed % cycle;
+  const phase = breathingPhases.find((_, i) => inCycle < breathingPhases.slice(0, i + 1).reduce((s, p) => s + p.seconds, 0)) ?? breathingPhases[0];
   const pct = (elapsed / total) * 100;
   const fourDs = ["Delay a few minutes", "Deep breaths", "Drink some water", "Do something else for a bit"];
 
@@ -808,7 +808,7 @@ function SettingsDialog({ open, onClose, uid, settings }: { open: boolean; onClo
           </div>
           <div className="habit-row">
             <div>
-              <Label>What you're cutting down on</Label>
+              <Label>What you’re cutting down on</Label>
               <Input value={form.habitName} onChange={(e) => set("habitName", e.target.value)} placeholder="Shown as the report title" />
             </div>
             <div>
